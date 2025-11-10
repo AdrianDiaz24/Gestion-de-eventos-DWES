@@ -1,0 +1,55 @@
+package daw2a.gestioneventos.web;
+
+import daw2a.gestioneventos.dominio.Evento;
+import daw2a.gestioneventos.repo.EventoRepo;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.List;
+
+import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.any;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@WebMvcTest(EventoControlador.class)
+class EventoControladorTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockBean
+    private EventoRepo eventoRepo;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @Test
+    void listShouldReturnEvents() throws Exception {
+        Evento e = Evento.builder().id(1L).nombre("Prueba").descripcion("Desc").build();
+        when(eventoRepo.findAll()).thenReturn(List.of(e));
+
+        mockMvc.perform(get("/api/v1/eventos").accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(1));
+    }
+
+    @Test
+    void createShouldReturnCreated() throws Exception {
+        Evento in = Evento.builder().nombre("Nuevo").descripcion("X").build();
+        Evento saved = Evento.builder().id(10L).nombre("Nuevo").descripcion("X").build();
+        when(eventoRepo.save(any(Evento.class))).thenReturn(saved);
+
+        mockMvc.perform(post("/api/v1/eventos")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(in)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(10));
+    }
+}
+
