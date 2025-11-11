@@ -35,15 +35,40 @@ public class EventoControlador {
         }
         return ResponseEntity.ok(eventos);
     }
+    //Para distinguir dos endpopints que sólo se diferencian por el tipo de parámetro
+    //Hay varias posibilidades una es usar una expresión regular. En estos dos endpoint
+    //tipo GetMapping uno recibe un número (id) el otro el nombre (string).
+    //Pero, ¿qué pasaría si el id fuera de tipo UUID?
+    //Otra solución es tener una única función, un único path y recibir parámetros, uno por cada
+    //tipo que vayamos a recibir, en este caso habría que tener dos @RequestParam
+    //@GetMapping
+    //public ResponseEntity<Evento> obtener(@RequestParam(required = false) Long id,
+    //                                      @RequestParam(required = false) String nombre)
+    //Le mejor solucíón sería tener nuestros dos endpoints separados, poniendo en el path
+    //por qué elemento buscamos
+    //@GetMapping("/id/{id}")
+    //public ResponseEntity<Evento> obtenerPorId(@PathVariable Long id) { ... }
+    //@GetMapping("/nombre/{nombre}")
+    //public ResponseEntity<Evento> obtenerPorNombre(@PathVariable String nombre) { ... }
 
-    @GetMapping("/{id}")
+    @GetMapping("/{id:\\d+}")
     public ResponseEntity<Evento> obtenEvento(@PathVariable Long id) {
 
         return eventoRepo.findById(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
-
+    //Para distinguir dos endpopints que sólo se diferencian por el tipo de parámetro
+    //Hay varias posibilidades una es usar una expresión regular
+    @GetMapping("/{nombre:[a-zA-Z0-9_-]+}")
+    public ResponseEntity<Evento> obtenEventoPorNombre(@PathVariable String nombre) {
+        Evento evento = eventoRepo.findByNombre(nombre);
+        if (evento == null)
+        {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(evento);
+    }
     @PostMapping
     public ResponseEntity<Evento> creaEvento(@RequestBody Evento evento) {
         Evento evento1 = eventoRepo.findByNombre(evento.getNombre());
