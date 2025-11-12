@@ -4,13 +4,11 @@ import daw2a.gestioneventos.dominio.Evento;
 import daw2a.gestioneventos.dominio.Organizador;
 import daw2a.gestioneventos.repo.EventoRepo;
 import daw2a.gestioneventos.repo.OrganizadorRepo;
-import jdk.jfr.Event;
-import lombok.Getter;
+import daw2a.gestioneventos.servicio.EventoServicio;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -21,21 +19,24 @@ public class EventoControlador {
     private final EventoRepo eventoRepo;
     private final OrganizadorRepo organizadorRepo;
 
-    public EventoControlador(EventoRepo eventoRepo, OrganizadorRepo organizadorRepo) {
+    private final EventoServicio eventoServicio;
+
+    public EventoControlador(EventoRepo eventoRepo, OrganizadorRepo organizadorRepo, EventoServicio eventoServicio) {
         this.eventoRepo = eventoRepo;
         this.organizadorRepo = organizadorRepo;
+        this.eventoServicio = eventoServicio;
     }
 
     @GetMapping
     public ResponseEntity<List<Evento>> getEventos() {
-        List<Evento> eventos = eventoRepo.findAll();
+        List<Evento> eventos = eventoServicio.listarEventos();
         if (eventos.isEmpty())
         {
             return ResponseEntity.notFound().build();
         }
         return ResponseEntity.ok(eventos);
     }
-    //Para distinguir dos endpopints que sólo se diferencian por el tipo de parámetro
+    //Para distinguir dos endpoints que sólo se diferencian por el tipo de parámetro
     //Hay varias posibilidades una es usar una expresión regular. En estos dos endpoint
     //tipo GetMapping uno recibe un número (id) el otro el nombre (string).
     //Pero, ¿qué pasaría si el id fuera de tipo UUID?
@@ -51,19 +52,21 @@ public class EventoControlador {
     //@GetMapping("/nombre/{nombre}")
     //public ResponseEntity<Evento> obtenerPorNombre(@PathVariable String nombre) { ... }
 
-    @GetMapping("/{id:\\d+}")
-    public ResponseEntity<Evento> obtenEvento(@PathVariable Long id) {
+    @GetMapping("/{id}")
+    public ResponseEntity<Evento> obtenEventoPorId(@PathVariable Long id) {
+        Evento evento = eventoServicio.obtenEventoPorId(id);
 
-        return eventoRepo.findById(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+        return (evento != null) ?
+                ResponseEntity.ok(evento) :
+                ResponseEntity.notFound().build();
+
     }
     //Para distinguir dos endpopints que sólo se diferencian por el tipo de parámetro
     //Hay varias posibilidades una es usar una expresión regular
-    @GetMapping("/{nombre:[a-zA-Z0-9_-]+}")
+    @GetMapping("/nombre/{nombre}")
     public ResponseEntity<Evento> obtenEventoPorNombre(@PathVariable String nombre) {
-        Evento evento = eventoRepo.findByNombre(nombre);
-        if (evento == null)
+        Evento evento = eventoServicio.obtenEventoPorNombre(nombre);
+        if (evento==null)
         {
             return ResponseEntity.notFound().build();
         }
@@ -71,58 +74,30 @@ public class EventoControlador {
     }
     @PostMapping
     public ResponseEntity<Evento> creaEvento(@RequestBody Evento evento) {
-        Evento evento1 = eventoRepo.findByNombre(evento.getNombre());
-        if (evento1 != null)
-        {
-            return ResponseEntity.status(HttpStatus.CONFLICT).build(); //409 Conflict
+        Evento eventoGuardado = eventoServicio.crearEvento(evento);
+        if (eventoGuardado == null) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).build(); // 409 Conflict
         }
-        Evento eventoGuardado =  eventoRepo.save(evento);
         return ResponseEntity.status(HttpStatus.CREATED).body(eventoGuardado);
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<Evento> editEvento(@PathVariable Long id, @RequestBody Evento evento) {
-        Optional<Evento> eventoExistente = eventoRepo.findById(id);
-        if (eventoExistente.isEmpty())
-        {
+        Evento eventoActualizado = eventoServicio.actualizarEvento(id, evento);
+
+        if (eventoActualizado == null) {
             return ResponseEntity.notFound().build();
         }
 
-        Evento eventoActualizado = actualizaEvento(evento, eventoExistente);
-        if(evento.getOrganizador()!=null){
-            Optional<Organizador> organizadorOpt = organizadorRepo.findById(evento.getOrganizador().getId());
-            organizadorOpt.ifPresent(eventoActualizado::setOrganizador);
-        }
-
-        return ResponseEntity.ok(eventoRepo.save(eventoActualizado));
-    }
-
-    private Evento actualizaEvento(Evento evento, Optional<Evento> eventoExistente) {
-        Evento eventoActualizado = eventoExistente.get();
-        if(evento.getNombre()!=null){
-            eventoActualizado.setNombre(evento.getNombre());
-        }
-        if(evento.getDescripcion()!=null){
-            eventoActualizado.setDescripcion(evento.getDescripcion());
-        }
-        if(evento.getFechaInicio()!=null){
-            eventoActualizado.setFechaInicio(evento.getFechaInicio());
-        }
-        if(evento.getFechaFin()!=null){
-            eventoActualizado.setFechaFin(evento.getFechaFin());
-        }
-        if(evento.getTipo()!=null){
-            eventoActualizado.setTipo(evento.getTipo());
-        }
-        return eventoActualizado;
+        return ResponseEntity.ok(eventoActualizado);
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminarEvento(@PathVariable Long id) {
-        if(!eventoRepo.existsById(id)){
+        boolean eliminado = eventoServicio.eliminarEvento(id);
+        if (!eliminado) {
             return ResponseEntity.notFound().build();
         }
-        eventoRepo.deleteById(id);
         return ResponseEntity.noContent().build();
     }
 }
