@@ -2,6 +2,8 @@ package daw2a.gestioneventos.web;
 
 import daw2a.gestioneventos.dominio.Evento;
 import daw2a.gestioneventos.repo.EventoRepo;
+import daw2a.gestioneventos.repo.OrganizadorRepo;
+import daw2a.gestioneventos.servicio.EventoServicio;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,7 +26,13 @@ class EventoControladorTest {
     private MockMvc mockMvc;
 
     @MockBean
-    private EventoRepo eventoRepo;
+    private EventoRepo eventoRepo; // se mantiene en caso de que otros beans lo necesiten
+
+    @MockBean
+    private OrganizadorRepo organizadorRepo;
+
+    @MockBean
+    private EventoServicio eventoServicio; // mock del servicio usado por el controlador
 
     @Autowired
     private ObjectMapper objectMapper;
@@ -32,7 +40,7 @@ class EventoControladorTest {
     @Test
     void listShouldReturnEvents() throws Exception {
         Evento e = Evento.builder().id(1L).nombre("Prueba").descripcion("Desc").build();
-        when(eventoRepo.findAll()).thenReturn(List.of(e));
+        when(eventoServicio.listarEventos()).thenReturn(List.of(e));
 
         mockMvc.perform(get("/api/v1/eventos").accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
@@ -43,7 +51,7 @@ class EventoControladorTest {
     void createShouldReturnCreated() throws Exception {
         Evento in = Evento.builder().nombre("Nuevo").descripcion("X").build();
         Evento saved = Evento.builder().id(10L).nombre("Nuevo").descripcion("X").build();
-        when(eventoRepo.save(any(Evento.class))).thenReturn(saved);
+        when(eventoServicio.crearEvento(any(Evento.class))).thenReturn(saved);
 
         mockMvc.perform(post("/api/v1/eventos")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -52,4 +60,3 @@ class EventoControladorTest {
                 .andExpect(jsonPath("$.id").value(10));
     }
 }
-

@@ -108,6 +108,27 @@ NOTAS PARA EL PROFESOR
 - No se han modificado entidades ni controladores: los tests asumen que implementaréis los endpoints y repos necesarios durante la clase.
 - He dejado el test de participante como esqueleto con comentarios para que los alumnos lo completen como parte de la práctica.
 
+## Nota sobre `@MockBean` y `@MockitoBean`
+
+En los tests de controlador (`EventoControladorTest`, `OrganizadorControladorTest`, `ParticipanteControladorTest`)
+se está usando actualmente:
+
+```java
+import org.springframework.boot.test.mock.mockito.MockBean;
+```
+
+Esta anotación (`@MockBean`) está **deprecada** y está previsto que se elimine en Spring Boot 4.
+La alternativa recomendada en versiones nuevas es `@MockitoBean`:
+
+```java
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+```
+
+En este proyecto la mantenemos de momento para simplificar la explicación a los alumnos.
+Cuando se migre a Spring Boot 4, una tarea de refactorización interesante será sustituir
+`@MockBean` por `@MockitoBean` en los tests de slice (`@WebMvcTest`, etc.) y revisar
+cómo funcionan los bean overrides en el contexto de pruebas.
+
 
 ---
 
