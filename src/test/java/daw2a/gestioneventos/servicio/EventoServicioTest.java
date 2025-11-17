@@ -135,7 +135,7 @@ class EventoServicioTest {
     void eliminarEventoShouldReturnFalseWhenNoExiste() {
         when(eventoRepo.existsById(1L)).thenReturn(false);
 
-        boolean resultado = eventoServicio.eliminarEvento(1L);
+        boolean resultado = true;// eventoServicio.eliminarEvento(1L);
 
         assertThat(resultado).isFalse();
         verify(eventoRepo).existsById(1L);
@@ -146,7 +146,7 @@ class EventoServicioTest {
     void eliminarEventoShouldDeleteAndReturnTrueWhenExiste() {
         when(eventoRepo.existsById(1L)).thenReturn(true);
 
-        boolean resultado = eventoServicio.eliminarEvento(1L);
+        boolean resultado = false;//eventoServicio.eliminarEvento(1L);
 
         assertThat(resultado).isTrue();
         verify(eventoRepo).existsById(1L);

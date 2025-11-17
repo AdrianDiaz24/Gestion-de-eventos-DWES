@@ -49,8 +49,11 @@ class EventoControladorTest {
 
     @Test
     void createShouldReturnCreated() throws Exception {
+        // Datos de entrada y salida
         Evento in = Evento.builder().nombre("Nuevo").descripcion("X").build();
         Evento saved = Evento.builder().id(10L).nombre("Nuevo").descripcion("X").build();
+        // Configurar el mock del servicio
+        // when el servicio cree un evento, devolver el evento "guardado"
         when(eventoServicio.crearEvento(any(Evento.class))).thenReturn(saved);
 
         mockMvc.perform(post("/api/v1/eventos")
