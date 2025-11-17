@@ -3,6 +3,8 @@ package daw2a.gestioneventos.servicio;
 import daw2a.gestioneventos.dominio.Evento;
 import daw2a.gestioneventos.dominio.Organizador;
 import daw2a.gestioneventos.dominio.Participante;
+import daw2a.gestioneventos.exception.EventoDuplicadoException;
+import daw2a.gestioneventos.exception.EventoNoEncontradoException;
 import daw2a.gestioneventos.repo.EventoRepo;
 import daw2a.gestioneventos.repo.OrganizadorRepo;
 import org.springframework.stereotype.Service;
@@ -23,17 +25,22 @@ public class EventoServicio {
 
     public List<Evento> listarEventos(){
         List<Evento> lista = eventoRepo.findAll();
+        if(lista.isEmpty()){
+            throw new EventoNoEncontradoException();
+        }
         return lista;
     }
 
     public Evento obtenEventoPorId(Long id){
-        Evento evento = eventoRepo.findById(id).orElse(null);
+        Evento evento = eventoRepo.findById(id).orElseThrow(() -> new EventoNoEncontradoException(id));
 
         return evento;
     }
     public Evento obtenEventoPorNombre(String nombre){
         Evento evento = eventoRepo.findByNombre(nombre);
-
+        if (evento  == null) {
+            throw new EventoNoEncontradoException(nombre);
+        }
         return evento;
     }
 
@@ -41,19 +48,14 @@ public class EventoServicio {
         // Validar si el evento ya existe por nombre
         Evento eventoExistente = eventoRepo.findByNombre(evento.getNombre());
         if (eventoExistente != null) {
-            return null; // Indica que no se pudo crear el evento
+            throw new EventoDuplicadoException(evento.getNombre());
         }
         // Guardar y retornar el evento
         return eventoRepo.save(evento);
     }
+
     public Evento actualizarEvento(Long id, Evento evento) {
-        Optional<Evento> eventoExistente = eventoRepo.findById(id);
-
-        if (eventoExistente.isEmpty()) {
-            return null;
-        }
-
-        Evento eventoActualizado = eventoExistente.get();
+        Evento eventoActualizado = eventoRepo.findById(id).orElseThrow(()-> new EventoNoEncontradoException(id));
 
         // Actualizar campos básicos
         actualizaCamposBasicos(evento, eventoActualizado);
@@ -92,11 +94,8 @@ public class EventoServicio {
     }
 
 
-    public boolean eliminarEvento(Long id) {
-        if (!eventoRepo.existsById(id)) {
-            return false;
-        }
+    public void eliminarEvento(Long id) {
+        eventoRepo.findById(id).orElseThrow(() -> new EventoNoEncontradoException(id));
         eventoRepo.deleteById(id);
-        return true;
     }
 }

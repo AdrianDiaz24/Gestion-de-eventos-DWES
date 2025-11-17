@@ -30,10 +30,6 @@ public class EventoControlador {
     @GetMapping
     public ResponseEntity<List<Evento>> getEventos() {
         List<Evento> eventos = eventoServicio.listarEventos();
-        if (eventos.isEmpty())
-        {
-            return ResponseEntity.notFound().build();
-        }
         return ResponseEntity.ok(eventos);
     }
     //Para distinguir dos endpoints que sólo se diferencian por el tipo de parámetro
@@ -51,53 +47,36 @@ public class EventoControlador {
     //public ResponseEntity<Evento> obtenerPorId(@PathVariable Long id) { ... }
     //@GetMapping("/nombre/{nombre}")
     //public ResponseEntity<Evento> obtenerPorNombre(@PathVariable String nombre) { ... }
-
-    @GetMapping("/{id}")
+    @GetMapping("/id/{id}")
     public ResponseEntity<Evento> obtenEventoPorId(@PathVariable Long id) {
-        Evento evento = eventoServicio.obtenEventoPorId(id);
-
-        return (evento != null) ?
-                ResponseEntity.ok(evento) :
-                ResponseEntity.notFound().build();
-
+        Evento evento = eventoServicio.obtenEventoPorId(id); // lanza EventoNoEncontradoException si no existe
+        return ResponseEntity.ok(evento);
     }
+
     //Para distinguir dos endpopints que sólo se diferencian por el tipo de parámetro
     //Hay varias posibilidades una es usar una expresión regular
     @GetMapping("/nombre/{nombre}")
     public ResponseEntity<Evento> obtenEventoPorNombre(@PathVariable String nombre) {
         Evento evento = eventoServicio.obtenEventoPorNombre(nombre);
-        if (evento==null)
-        {
-            return ResponseEntity.notFound().build();
-        }
+
         return ResponseEntity.ok(evento);
     }
     @PostMapping
     public ResponseEntity<Evento> creaEvento(@RequestBody Evento evento) {
         Evento eventoGuardado = eventoServicio.crearEvento(evento);
-        if (eventoGuardado == null) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).build(); // 409 Conflict
-        }
         return ResponseEntity.status(HttpStatus.CREATED).body(eventoGuardado);
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<Evento> editEvento(@PathVariable Long id, @RequestBody Evento evento) {
         Evento eventoActualizado = eventoServicio.actualizarEvento(id, evento);
-
-        if (eventoActualizado == null) {
-            return ResponseEntity.notFound().build();
-        }
-
         return ResponseEntity.ok(eventoActualizado);
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminarEvento(@PathVariable Long id) {
-        boolean eliminado = eventoServicio.eliminarEvento(id);
-        if (!eliminado) {
-            return ResponseEntity.notFound().build();
-        }
+       eventoServicio.eliminarEvento(id);
+
         return ResponseEntity.noContent().build();
     }
 }
