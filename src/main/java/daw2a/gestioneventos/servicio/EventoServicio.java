@@ -95,7 +95,8 @@ public class EventoServicio {
 
 
     public void eliminarEvento(Long id) {
-        eventoRepo.findById(id).orElseThrow(() -> new EventoNoEncontradoException(id));
-        eventoRepo.deleteById(id);
+        Evento evento = eventoRepo.findById(id)
+                .orElseThrow(() -> new EventoNoEncontradoException(id));
+        eventoRepo.delete(evento);
     }
 }

@@ -1,9 +1,8 @@
 package daw2a.gestioneventos.servicio;
 
 import daw2a.gestioneventos.dominio.Evento;
-import daw2a.gestioneventos.dominio.Organizador;
-import daw2a.gestioneventos.dominio.Participante;
-import daw2a.gestioneventos.dominio.TipoEvento;
+import daw2a.gestioneventos.exception.EventoDuplicadoException;
+import daw2a.gestioneventos.exception.EventoNoEncontradoException;
 import daw2a.gestioneventos.repo.EventoRepo;
 import daw2a.gestioneventos.repo.OrganizadorRepo;
 import org.junit.jupiter.api.BeforeEach;
@@ -12,12 +11,11 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.Mockito.*;
 
 class EventoServicioTest {
@@ -46,6 +44,18 @@ class EventoServicioTest {
         assertThat(result).hasSize(1);
         assertThat(result.get(0).getId()).isEqualTo(1L);
         verify(eventoRepo).findAll();
+        verifyNoInteractions(organizadorRepo);
+    }
+
+    @Test
+    void listarEventosShouldThrowWhenEmpty() {
+        when(eventoRepo.findAll()).thenReturn(List.of());
+
+        assertThatExceptionOfType(EventoNoEncontradoException.class)
+                .isThrownBy(() -> eventoServicio.listarEventos());
+
+        verify(eventoRepo).findAll();
+        verifyNoInteractions(organizadorRepo);
     }
 
     @Test
@@ -58,29 +68,32 @@ class EventoServicioTest {
         assertThat(found).isNotNull();
         assertThat(found.getId()).isEqualTo(1L);
         verify(eventoRepo).findById(1L);
+        verifyNoInteractions(organizadorRepo);
     }
 
     @Test
-    void obtenEventoPorIdShouldReturnNullWhenNotExists() {
+    void obtenEventoPorIdShouldThrowWhenNotExists() {
         when(eventoRepo.findById(99L)).thenReturn(Optional.empty());
 
-        Evento found = eventoServicio.obtenEventoPorId(99L);
+        assertThatExceptionOfType(EventoNoEncontradoException.class)
+                .isThrownBy(() -> eventoServicio.obtenEventoPorId(99L));
 
-        assertThat(found).isNull();
         verify(eventoRepo).findById(99L);
+        verifyNoInteractions(organizadorRepo);
     }
 
     @Test
-    void crearEventoShouldReturnNullWhenNombreYaExiste() {
+    void crearEventoShouldThrowWhenNombreYaExiste() {
         Evento existente = Evento.builder().id(1L).nombre("Duplicado").descripcion("Desc").build();
         Evento nuevo = Evento.builder().nombre("Duplicado").descripcion("X").build();
         when(eventoRepo.findByNombre("Duplicado")).thenReturn(existente);
 
-        Evento creado = eventoServicio.crearEvento(nuevo);
+        assertThatExceptionOfType(EventoDuplicadoException.class)
+                .isThrownBy(() -> eventoServicio.crearEvento(nuevo));
 
-        assertThat(creado).isNull();
         verify(eventoRepo).findByNombre("Duplicado");
         verify(eventoRepo, never()).save(any(Evento.class));
+        verifyNoInteractions(organizadorRepo);
     }
 
     @Test
@@ -96,17 +109,19 @@ class EventoServicioTest {
         assertThat(creado.getId()).isEqualTo(10L);
         verify(eventoRepo).findByNombre("Nuevo");
         verify(eventoRepo).save(any(Evento.class));
+        verifyNoInteractions(organizadorRepo);
     }
 
     @Test
-    void actualizarEventoShouldReturnNullWhenEventoNoExiste() {
+    void actualizarEventoShouldThrowWhenEventoNoExiste() {
         when(eventoRepo.findById(1L)).thenReturn(Optional.empty());
 
-        Evento actualizado = eventoServicio.actualizarEvento(1L, new Evento());
+        assertThatExceptionOfType(EventoNoEncontradoException.class)
+                .isThrownBy(() -> eventoServicio.actualizarEvento(1L, new Evento()));
 
-        assertThat(actualizado).isNull();
         verify(eventoRepo).findById(1L);
         verify(eventoRepo, never()).save(any(Evento.class));
+        verifyNoInteractions(organizadorRepo);
     }
 
     @Test
@@ -132,24 +147,26 @@ class EventoServicioTest {
     }
 
     @Test
-    void eliminarEventoShouldReturnFalseWhenNoExiste() {
-        when(eventoRepo.existsById(1L)).thenReturn(false);
+    void eliminarEventoShouldThrowWhenNoExiste() {
+        when(eventoRepo.findById(1L)).thenReturn(Optional.empty());
 
-        boolean resultado = true;// eventoServicio.eliminarEvento(1L);
+        assertThatExceptionOfType(EventoNoEncontradoException.class)
+                .isThrownBy(() -> eventoServicio.eliminarEvento(1L));
 
-        assertThat(resultado).isFalse();
-        verify(eventoRepo).existsById(1L);
-        verify(eventoRepo, never()).deleteById(anyLong());
+        verify(eventoRepo).findById(1L);
+        verify(eventoRepo, never()).delete(any(Evento.class));
+        verifyNoInteractions(organizadorRepo);
     }
 
     @Test
-    void eliminarEventoShouldDeleteAndReturnTrueWhenExiste() {
-        when(eventoRepo.existsById(1L)).thenReturn(true);
+    void eliminarEventoShouldDeleteWhenExiste() {
+        Evento existente = Evento.builder().id(1L).nombre("Test").descripcion("Desc").build();
+        when(eventoRepo.findById(1L)).thenReturn(Optional.of(existente));
 
-        boolean resultado = false;//eventoServicio.eliminarEvento(1L);
+        eventoServicio.eliminarEvento(1L);
 
-        assertThat(resultado).isTrue();
-        verify(eventoRepo).existsById(1L);
-        verify(eventoRepo).deleteById(1L);
+        verify(eventoRepo).findById(1L);
+        verify(eventoRepo).delete(existente);
+        verifyNoInteractions(organizadorRepo);
     }
 }
