@@ -33,16 +33,15 @@ public class Evento {
     @Enumerated(EnumType.STRING)
     private TipoEvento tipo=TipoEvento.CONGRESO;
 
-    @OneToMany(mappedBy = "evento", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
-    @Column(nullable = true)
-    @JsonManagedReference
-    private List<Participante> participantes;
-
     @Column(nullable = true)
     private LocalDateTime fechaInicio;
 
     @Column(nullable = true)
     private LocalDateTime fechaFin;
 
+    @OneToMany(mappedBy = "evento", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @Column(nullable = true)
+    @JsonManagedReference
+    private List<Participante> participantes;
 
 }
